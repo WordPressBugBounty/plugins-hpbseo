@@ -3,15 +3,20 @@
 Plugin Name: hpb seo plugin for WordPress
 Plugin URI: https://www.allegro-inc.com/seo/9080.html
 Description: ホームページビルダー向けのSEO対策プラグインです ※このプラグインを使用するには、hpbダッシュボードを使用する必要があります。
-Version: 3.0.1
+Version: 3.0.2
 Author: Allegro Marketing
-Author URI:https://seo-composer.com
+Author URI: https://www.allegro-inc.com/
 License:GPL-2.0
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Requires at least: 5.3
 Tested up to: 6.8
 Requires PHP: 7.4
 ***********************************************************/
+
+// WordPress外からの直接アクセスを禁止
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**============================================================================
  * 定数
@@ -233,7 +238,7 @@ class clsHpbSeo_ContentTune{
 		//カスタム投稿タイプリスト
 		$post_type_list = fncHpbSeo_getCustomSlug();
 		$post_type_txt  = join(',',$post_type_list);
-		$html .= "\n" . '<input type="hidden" id="' . hpbseoClass::input_prefix . 'custom_post_type_list" value="' . $post_type_txt . '">';
+		$html .= "\n" . '<input type="hidden" id="' . hpbseoClass::input_prefix . 'custom_post_type_list" value="' . esc_attr( $post_type_txt ) . '">';
 
 		// 表示
 		echo $html;
@@ -332,7 +337,7 @@ class clsHpbSeo_HeadTune{
 		$html .= "\n" . ' >';
 		$html .= "\n" . '<br />';
 		//テキストエリア
-		$html .= "\n" . '<textarea cols="50" rows="3" id="' . hpbseoClass::input_prefix . 'meta_des" name="' . hpbseoClass::input_prefix . 'meta_des" placeholder="メタディスクリプションを入力してください。">' . $meta_des . '</textarea>';
+		$html .= "\n" . '<textarea cols="50" rows="3" id="' . hpbseoClass::input_prefix . 'meta_des" name="' . hpbseoClass::input_prefix . 'meta_des" placeholder="メタディスクリプションを入力してください。">' . esc_textarea( $meta_des ) . '</textarea>';
 		//入力ボックス下メッセージ
 		$html .= "\n" . '<p class="' . hpbseoClass::input_prefix . 'meta_cautions">';
 		$html .= "\n" . '※空白の場合、テンプレートから自動的に判断された内容で反映されます。';
@@ -361,7 +366,7 @@ class clsHpbSeo_HeadTune{
 			$html .= 'class="' . hpbseoClass::input_prefix . 'disabled_text"';
 		}
 		$html .= '> 一括設定の文字列を追記して反映する。</span>';
-		$html .= "\n" . '<input type="hidden" id="' . hpbseoClass::input_prefix . 'global_meta_des" value="' . $global_meta_des . '">';
+		$html .= "\n" . '<input type="hidden" id="' . hpbseoClass::input_prefix . 'global_meta_des" value="' . esc_attr( $global_meta_des ) . '">';
 		$html .= "\n" . '<br />';
 
 		//区切り線
@@ -377,7 +382,7 @@ class clsHpbSeo_HeadTune{
 		$html .= "\n" . ' >';
 		$html .= "\n" . '<br />';
 		//テキストボックス
-		$html .= "\n" . '<input type="text" id="' . hpbseoClass::input_prefix . 'meta_key" name="' . hpbseoClass::input_prefix . 'meta_key" value="' . $meta_key . '" placeholder="メタキーワードを入力してください。" />';
+		$html .= "\n" . '<input type="text" id="' . hpbseoClass::input_prefix . 'meta_key" name="' . hpbseoClass::input_prefix . 'meta_key" value="' . esc_attr( $meta_key ) . '" placeholder="メタキーワードを入力してください。" />';
 		//入力ボックス下メッセージ
 		$html .= "\n" . '<p class="' . hpbseoClass::input_prefix . 'meta_cautions">';
 		$html .= "\n" . '※できる限りページ個々のメタキーワードを設定してください。';
@@ -408,9 +413,9 @@ class clsHpbSeo_HeadTune{
 			$html .= 'class="' . hpbseoClass::input_prefix . 'disabled_text"';
 		}
 		$html .= '> 一括設定の文字列を追記して反映する。</span>';
-		$html .= "\n" . '<input type="hidden" id="' . hpbseoClass::input_prefix . 'global_meta_key" value="' . $global_meta_key . '">';
+		$html .= "\n" . '<input type="hidden" id="' . hpbseoClass::input_prefix . 'global_meta_key" value="' . esc_attr( $global_meta_key ) . '">';
 		$html .= "\n" . '<br />';
-		$html .= "\n" . '<input type="hidden" id="' . hpbseoClass::input_prefix . 'plugin_url" value="' . PLUGIN_URL . '">';
+		$html .= "\n" . '<input type="hidden" id="' . hpbseoClass::input_prefix . 'plugin_url" value="' . esc_url( PLUGIN_URL ) . '">';
 
 		//$html .= "\n" . '<hr class="' . hpbseoClass::input_prefix . 'sep_line">';
 		//$html .= "\n" . '<a href="' . HPB18_URL . '" target="_blank">ホームページ・ビルダー22 ビジネスプレミアムに同梱されているSEO Composerについてはこちら</a>';
@@ -476,7 +481,7 @@ class clsHpbSeo_HeadTune{
 			//ワードプレス内から取得
 //			$disp_title = wp_title('',false);
 //			if($disp_title==""){
-				$disp_title = "<span>" . $post->post_title . "</span>｜" . get_bloginfo('name') ;
+				$disp_title = "<span>" . esc_html( $post->post_title ) . "</span>｜" . esc_html( get_bloginfo('name') ) ;
 //			}
 			if($disp_meta_des==""){
 				$disp_meta_des = get_bloginfo('description');
@@ -532,7 +537,8 @@ class clsHpbSeo_HeadTune{
 			// http://を削除（httpsはそのまま）
 			$page_url = str_replace('http://','',$page_url);
 			//エスケープ
-			$disp_meta_des = htmlspecialchars($disp_meta_des);
+			$disp_meta_des = esc_html($disp_meta_des);
+			$page_url      = esc_html($page_url);
 
 			$html .= "\n" . '<p class="' . hpbseoClass::input_prefix . 'title">'    . $disp_title    . '</p>';
 			$html .= "\n" . '<p class="' . hpbseoClass::input_prefix . 'url">'      . $page_url      . '</p>';
@@ -606,7 +612,8 @@ function fncHpbSeo_MetaUpdate($post_id){
 	$post_type_list = fncHpbSeo_getCustomSlug();
 
 	//ユーザーの権限チェック
-	if ('post' == $_POST['post_type'] || in_array($_POST['post_type'] ,$post_type_list)) {
+	$req_post_type = isset($_POST['post_type']) ? sanitize_key( wp_unslash( $_POST['post_type'] ) ) : '';
+	if ('post' == $req_post_type || in_array($req_post_type ,$post_type_list, true)) {
 		if(!current_user_can('edit_post', $post_id)) {
 			return $post_id;
 		}
@@ -615,19 +622,13 @@ function fncHpbSeo_MetaUpdate($post_id){
 	}
 
 	//保存（タイトル・メタ情報）
-	$meta_des = trim($_POST[hpbseoClass::input_prefix . 'meta_des']);
-	$meta_key = trim($_POST[hpbseoClass::input_prefix . 'meta_key']);
-	$meta_des_add_flg = $_POST[hpbseoClass::input_prefix . 'meta_des_add_flg'];
-	$meta_key_add_flg = $_POST[hpbseoClass::input_prefix . 'meta_key_add_flg'];
+	//※入力値はアンスラッシュ後にサニタイズ（タグ・改行・制御文字を除去）
+	$meta_des = isset($_POST[hpbseoClass::input_prefix . 'meta_des']) ? sanitize_text_field( wp_unslash( $_POST[hpbseoClass::input_prefix . 'meta_des'] ) ) : '';
+	$meta_key = isset($_POST[hpbseoClass::input_prefix . 'meta_key']) ? sanitize_text_field( wp_unslash( $_POST[hpbseoClass::input_prefix . 'meta_key'] ) ) : '';
+	$meta_des_add_flg = ( isset($_POST[hpbseoClass::input_prefix . 'meta_des_add_flg']) && '1' === $_POST[hpbseoClass::input_prefix . 'meta_des_add_flg'] ) ? 1 : 0;
+	$meta_key_add_flg = ( isset($_POST[hpbseoClass::input_prefix . 'meta_key_add_flg']) && '1' === $_POST[hpbseoClass::input_prefix . 'meta_key_add_flg'] ) ? 1 : 0;
 
-	//改行コード削除
-	$meta_des = str_replace(array("\r\n","\r","\n"), '', $meta_des);
-
-	//※正規表現にエスケープ（ . \ + * ? [ ^ ] $ ( ) { } = ! < > | : -）
-	$meta_des = preg_quote($meta_des);
-	$meta_key = preg_quote($meta_key);
-
-	if($meta_des=='' && $meta_key=='' & $meta_des_add_flg==0 && $meta_key_add_flg==0){
+	if($meta_des=='' && $meta_key=='' && $meta_des_add_flg==0 && $meta_key_add_flg==0){
 		//全て未入力の場合は削除
 		delete_post_meta($post_id, hpbseoClass::field_prefix . 'meta' );
 	}else{
@@ -638,7 +639,8 @@ function fncHpbSeo_MetaUpdate($post_id){
 			,hpbseoClass::field_obj_prefix . 'meta_des_add_flg' => $meta_des_add_flg
 			,hpbseoClass::field_obj_prefix . 'meta_key_add_flg' => $meta_key_add_flg
 		);
-		update_post_meta($post_id, hpbseoClass::field_prefix . 'meta' , $save_arr);
+		//※update_post_metaは内部でアンスラッシュするため、wp_slashしてから渡す
+		update_post_meta($post_id, hpbseoClass::field_prefix . 'meta' , wp_slash( $save_arr ));
 	}
 
 
@@ -667,9 +669,9 @@ class clsHpbSeo_ReplaceMeta {
 		$global_meta_des = $global_setting[hpbseoClass::field_obj_prefix . 'global_meta_des'];
 		$global_meta_key = $global_setting[hpbseoClass::field_obj_prefix . 'global_meta_key'];
 
-		//個別設定値の取得
-		$meta  = get_post_meta($post->ID, hpbseoClass::field_prefix . 'meta', true);
-		if(is_single() && $meta){
+		//個別設定値の取得（投稿ページ以外では取得しない）
+		$meta  = ( is_single() && isset($post->ID) ) ? get_post_meta($post->ID, hpbseoClass::field_prefix . 'meta', true) : '';
+		if($meta){
 			$meta_des = $meta[hpbseoClass::field_obj_prefix . 'meta_des'] ;
 			$meta_key = $meta[hpbseoClass::field_obj_prefix . 'meta_key'] ;
 			$meta_des_add_flg = $meta[hpbseoClass::field_obj_prefix . 'meta_des_add_flg'] ;
@@ -691,7 +693,7 @@ class clsHpbSeo_ReplaceMeta {
 		}
 		if($meta_des!=""){
 			$meta_des = fncHpbSeo_unescape($meta_des);
-			$meta_des_tag = sprintf( "<meta name=\"description\" content=\"%s\" />\n", $meta_des );
+			$meta_des_tag = sprintf( "<meta name=\"description\" content=\"%s\" />\n", esc_attr( $meta_des ) );
 		}
 
 		//メタキーワード
@@ -704,7 +706,7 @@ class clsHpbSeo_ReplaceMeta {
 		}
 		if($meta_key!=""){
 			$meta_key = fncHpbSeo_unescape($meta_key);
-			$meta_key_tag = sprintf( "<meta name=\"keywords\" content=\"%s\" />\n", $meta_key );
+			$meta_key_tag = sprintf( "<meta name=\"keywords\" content=\"%s\" />\n", esc_attr( $meta_key ) );
 		}
 
 		//表示
@@ -738,7 +740,7 @@ class clsHpbSeo_AdminMenu {
 		add_menu_page(
 			"hpb SEO設定", 
 			"hpb SEO設定", 
-			'administrator',
+			'manage_options',
 			__FILE__, 
 			array($this, 'fncAdminMenu'),
 			PLUGIN_IMG_URL . IMG_MENU,
@@ -751,7 +753,7 @@ class clsHpbSeo_AdminMenu {
 		add_menu_page(
 			"hpb SEO設定", 
 			"hpb SEO設定", 
-			'administrator',
+			'manage_options',
 			__FILE__, 
 			array($this, 'fncAdminMenuErr'),
 			PLUGIN_IMG_URL . IMG_MENU,
@@ -787,13 +789,21 @@ class clsHpbSeo_AdminMenu {
 		$html .= "\n" . '</div>';
 		print($html);
 
-		//postがある場合は更新
-		if($_POST){
+		//権限チェック
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.' ) );
+		}
 
-			//値の取得
-			$global_meta_des   = trim($_POST[hpbseoClass::field_obj_prefix . 'global_meta_des']);
-			$global_meta_key   = trim($_POST[hpbseoClass::field_obj_prefix . 'global_meta_key']);
-			$dispimage_flg     = $_POST[hpbseoClass::field_obj_prefix . 'dispimage_flg'];
+		//postがある場合は更新（nonce検証・権限チェック済みのものに限る）
+		if( ! empty( $_POST ) && isset( $_POST[hpbseoClass::input_prefix . 'admin_nonce'] ) ){
+
+			//nonce検証（不正な場合は処理を中断）
+			check_admin_referer( hpbseoClass::input_prefix . 'admin_save', hpbseoClass::input_prefix . 'admin_nonce' );
+
+			//値の取得（アンスラッシュ後にサニタイズ）
+			$global_meta_des   = isset($_POST[hpbseoClass::field_obj_prefix . 'global_meta_des']) ? sanitize_text_field( wp_unslash( $_POST[hpbseoClass::field_obj_prefix . 'global_meta_des'] ) ) : '';
+			$global_meta_key   = isset($_POST[hpbseoClass::field_obj_prefix . 'global_meta_key']) ? sanitize_text_field( wp_unslash( $_POST[hpbseoClass::field_obj_prefix . 'global_meta_key'] ) ) : '';
+			$dispimage_flg     = ( isset($_POST[hpbseoClass::field_obj_prefix . 'dispimage_flg']) && '1' === $_POST[hpbseoClass::field_obj_prefix . 'dispimage_flg'] ) ? 1 : 0;
 			//$dispimage_opt     = $_POST[hpbseoClass::field_obj_prefix . 'dispimage_opt'];
 			//$dispimage_opt_sub = $_POST[hpbseoClass::field_obj_prefix . 'dispimage_opt_sub'];
 			////ラジオボタンが非表示状態の場合はhiddenから値を取得
@@ -835,17 +845,18 @@ class clsHpbSeo_AdminMenu {
 		// フォーム部のHTML
 		$html  = '';
 		$html .= "\n" . '<form action="" method="post" id="' . hpbseoClass::input_prefix . 'adminform">';
+		$html .= "\n" . wp_nonce_field( hpbseoClass::input_prefix . 'admin_save', hpbseoClass::input_prefix . 'admin_nonce', true, false );
 		$html .= "\n" . '<div class="' . hpbseoClass::input_prefix . 'optionmenu_sub_title">メタディスクリプション</div>';
 		$html .= "\n" . '<div class="' . hpbseoClass::input_prefix . 'optionmenu_sub_caption">';
 		$html .= "\n" . 'ここで設定したメタディスクリプションは、全ページに共通で挿入されます。<br />';
 		$html .= "\n" . '</div>';
-		$html .= "\n" . '<textarea cols="50" rows="3" id="' . hpbseoClass::input_prefix . 'global_meta_des" name="' . hpbseoClass::input_prefix . 'global_meta_des" >' . $global_meta_des . '</textarea>';
+		$html .= "\n" . '<textarea cols="50" rows="3" id="' . hpbseoClass::input_prefix . 'global_meta_des" name="' . hpbseoClass::input_prefix . 'global_meta_des" >' . esc_textarea( $global_meta_des ) . '</textarea>';
 		$html .= "\n" . '<div class="' . hpbseoClass::input_prefix . 'optionmenu_sub_title">メタキーワード</div>';
 		$html .= "\n" . '<div class="' . hpbseoClass::input_prefix . 'optionmenu_sub_caption">';
 		$html .= "\n" . 'ここで設定したメタキーワードは、全ページ共通で挿入されます。半角コンマ区切りで設定してください。';
 		$html .= "\n" . '<br />（例）キーワード1,キーワード2,キーワード3';
 		$html .= "\n" . '</div>';
-		$html .= "\n" . '<input type="text" id="' . hpbseoClass::input_prefix . 'global_meta_key" name="' . hpbseoClass::input_prefix . 'global_meta_key" value="' .$global_meta_key. '" />';
+		$html .= "\n" . '<input type="text" id="' . hpbseoClass::input_prefix . 'global_meta_key" name="' . hpbseoClass::input_prefix . 'global_meta_key" value="' . esc_attr( $global_meta_key ) . '" />';
 		$html .= "\n" . '<br />';
 
 		$html .= "\n" . '<div class="' . hpbseoClass::input_prefix . 'optionmenu_sub_title">検索結果表示イメージ</div>';

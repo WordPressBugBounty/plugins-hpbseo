@@ -1,5 +1,10 @@
 <?php
-require("hpbseo.php");
+// WordPressのアンインストール処理以外からの実行を禁止
+if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+	exit;
+}
+
+require_once( __DIR__ . '/hpbseo.php' );
 
 	delete_option(hpbseoClass::field_prefix . 'global_setting');
 

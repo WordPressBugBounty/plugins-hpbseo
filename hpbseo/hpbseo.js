@@ -2,13 +2,71 @@ const id_prefix   = "#hpbseo_";
 const cls_prefix  = "hpbseo_";
 const name_prefix = "hpbseo_";
 const cls_defaulttext = "hpbseo_defaulttext";
-const ajax_php_file   = "postajax.php";
 const lint_file       = "hpbseo.txt";
 const graph_row_max   = 10;	//グラフ表示件数
 const main_theme_max  = 3;	//メインテーマ表示単語数
 const uninputted_msg_body     = "記事本文を入力してください。";
 const titlebox_under_msg      = "※メインテーマのワードを含めた文章にしてください。<br />※重要なキーワードは、前方に配置してください。<br />※魅力的な文章は、検索結果でクリック率が高まります。";
 const lint_mid_msg            = "最適化されています。";
+
+/*--------------------------------------------------------------------
+ * HTMLエスケープ（画面にHTMLとして挿入する文字列用）
+--------------------------------------------------------------------*/
+function fncEscHtml(str){
+	return String(str)
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+		.replace(/'/g, '&#39;');
+}
+
+/*--------------------------------------------------------------------
+ * HTML→テキスト変換（スクリプトは実行されない）
+--------------------------------------------------------------------*/
+function fncHtmlToText(html){
+	if (html == null) return '';
+	var doc = new DOMParser().parseFromString(String(html), 'text/html');
+	return doc.body ? (doc.body.textContent || '') : '';
+}
+
+/*--------------------------------------------------------------------
+ * 構成ワード抽出（外部APIを使わずブラウザ内で解析）
+ * 戻り値：{result:件数, keywords:{ワード:出現回数(降順)}, total:合計}
+ *  ※漢字・カタカナ・英数字の連続を名詞候補として抽出する簡易方式
+--------------------------------------------------------------------*/
+const word_stop_list = ['こと','もの','ため','よう','これ','それ','あれ','場合','以上','以下','今回','部分','全て','方法','必要','可能','的','等','中','時','方','者'];
+
+function fncGetWords(html){
+	//装飾タグ等を除去してテキスト化（ブロック要素の区切りは改行に）
+	var src = String(html || '').replace(/<\/(p|div|h[1-6]|li|tr|td|th|br|blockquote|section|article)\s*>/gi, '\n').replace(/<br\s*\/?>/gi, '\n');
+	var text = fncHtmlToText(src);
+
+	//全角英数字を半角に統一
+	text = text.replace(/[Ａ-Ｚａ-ｚ０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+
+	var re = /[\u4E00-\u9FFF\u3400-\u4DBF\uF900-\uFAFF々〆ヶ]{2,}|[\u30A1-\u30FAー]{2,}|[A-Za-z][A-Za-z0-9\-]+|[0-9]+[A-Za-z][A-Za-z0-9\-]*/g;
+	var counts = {};
+	var total  = 0;
+	var m;
+	while ((m = re.exec(text)) !== null) {
+		var w = m[0];
+		//英字は小文字に統一
+		if (/^[A-Za-z0-9\-]+$/.test(w)) { w = w.toLowerCase(); }
+		//長音のみ等は除外
+		if (/^ー+$/.test(w)) { continue; }
+		if (word_stop_list.indexOf(w) >= 0) { continue; }
+		counts[w] = (counts[w] || 0) + 1;
+		total++;
+	}
+
+	//出現回数の降順に並べ替え
+	var sorted = Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; });
+	var keywords = {};
+	for (var i = 0; i < sorted.length; i++) { keywords[sorted[i]] = counts[sorted[i]]; }
+
+	return { result: sorted.length, keywords: keywords, total: total };
+}
 
 /*--------------------------------------------------------------------
  * 文字数カウント
@@ -20,9 +78,8 @@ function fncStrCount(str){
 
 	//アンエスケープ
 	//remove_tag = jQuery('<div>').html(remove_tag).text();
-	const container = document.createElement('div');
-	container.innerHTML = remove_tag;
-	remove_tag = container.innerText;
+	//※スクリプトが実行されないDOMParserでテキスト化
+	remove_tag = fncHtmlToText(remove_tag);
 	//console.log(remove_tag);
 
 	return remove_tag.length;
@@ -351,59 +408,19 @@ function fncContentTune(e){
 
 //	//タグ削除（※改行はそのまま）→php側で
 //	var remove_tag = str.replace(/<\/?[^>]+>/gi, "");
-	var remove_tag = str;
-
-	//改行コード調整（※IE対応）
-	remove_tag = remove_tag.replace(/\n/gi, "\r\n");
-
-	//引数
-	var data = {'src':remove_tag};
-	//ajax用url
-	var get_words_url =plugin_url + ajax_php_file;
-
-	//loding画像表示
-	var content_height = content_tune_wrap.height();
-	var loading_height = loading.height();
-	if(content_height < loading_height){
-		content_tune_wrap.height(loading_height);
-	}else{
-		loading.height(content_height);
+	//構成ワード解析（ブラウザ内で実行／外部サーバーへの送信なし）
+	try {
+		var json = fncGetWords(str);
+		//グラフ表示
+		fncContentTune_Disp(e,json);
+	} catch (err) {
+		if (window.console) { console.log('[hpbseo] ' + err); }
+		disp_content_tune.removeClass(cls_prefix + "display");
+		disp_content_tune.addClass(cls_prefix + "display_none");
 	}
-	loading.removeClass(cls_prefix + "display_none");
-	loading.addClass(cls_prefix + "display");
-
-	//形態素解析
-	jQuery.ajax({
-		type: "POST",
-		url: get_words_url,
-		data: data,
-		traditional: true,
-		dataType: "json",
-		//async: false,
-		beforeSend : function( xhr ){
-			xhr.setRequestHeader("If-Modified-Since", "Thu, 01 Jun 1970 00:00:00 GMT");
-		},
-		success: function(json){
-			//グラフ表示
-			fncContentTune_Disp(e,json);
-		},
-		error: function(XMLHttpRequest, textStatus, errorThrown) {
-			var err_str = "";
-			err_str += "XMLHttpRequest : " + XMLHttpRequest.status;
-			err_str += "textStatus : " + textStatus;
-			err_str += "errorThrown : " + errorThrown.message;
-
-			alert("構成ワードの取得に失敗しました。");
-			disp_content_tune.removeClass(cls_prefix + "display");
-			disp_content_tune.addClass(cls_prefix + "display_none");
-		},
-		complete: function(data){
-			loading.removeClass(cls_prefix + "display");
-			loading.addClass(cls_prefix + "display_none");
-			loading.height("auto");
-		}
-
-	});
+	loading.removeClass(cls_prefix + "display");
+	loading.addClass(cls_prefix + "display_none");
+	loading.height("auto");
 
 }
 
@@ -478,7 +495,7 @@ function fncContentTune_Disp(e,json){
 //		function largeVal(a,b){ return (a.val < b.val) ? 1 : -1 ; }
 //		keywords_list.sort(largeVal);
 		//キーワード数の最大値
-		maxcnt = keywords_list[0].val;
+		maxcnt = keywords_list.length > 0 ? keywords_list[0].val : 1;
 
 		//表示
 		main_theme_msg  = 'これらのワードの組み合わせで検索される文章構成になっています。';
@@ -497,7 +514,7 @@ function fncContentTune_Disp(e,json){
 		if(i >= graph_row_max){
 			break;
 		}else if(i < main_theme_max){
-			main_theme_tag +=  ' ' + keywords_list[i].key;
+			main_theme_tag +=  ' ' + fncEscHtml(keywords_list[i].key);
 			main_theme_tag = main_theme_tag.replace(/^\s+/, "");
 		}
 		//グラフの幅
@@ -507,8 +524,8 @@ function fncContentTune_Disp(e,json){
 		//タグ作成
 		graph_tag += '<tr>';
 		graph_tag += '<td class="no" nowrap>' + (i+1) + '. </td>';
-		graph_tag += '<td class="keywords">' + keywords_list[i].key + '</td>';
-		graph_tag += '<td class="value" nowrap>' + keywords_list[i].val     + '</td>';
+		graph_tag += '<td class="keywords">' + fncEscHtml(keywords_list[i].key) + '</td>';
+		graph_tag += '<td class="value" nowrap>' + fncEscHtml(keywords_list[i].val) + '</td>';
 		graph_tag += '<td><img src="' + graph_img + '" style="height:12px;max-height:12px;width:' + graph_width + '%;" /></td>';
 		graph_tag += '<td class="percent" nowrap>' + graph_percent     + '%</td>';
 		graph_tag += '</tr>';
